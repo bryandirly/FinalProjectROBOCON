@@ -21,7 +21,7 @@ slam_toolbox:
     # if you'd like to immediately start continuing a map at a given pose
     # or at the dock, but they are mutually exclusive, if pose is given
     # will use pose
-    map_file_name: /home/itsrobocon2/ilmi_ws/src/diff_drive_description/maps/mapku
+    map_file_name: /home/bryandirly/ros2_ws/install/simulasi-2025/share/simulasi-2025/maps/mapku
     # map_start_pose: [0.0, 0.0, 0.0]
     map_start_at_dock: true
 

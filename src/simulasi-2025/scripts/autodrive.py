@@ -4,7 +4,7 @@ from rclpy.node import Node
 from geometry_msgs.msg import Twist
 from sensor_msgs.msg import LaserScan
 from nav_msgs.msg import Odometry
-from math import atan2, sqrt, asin
+from math import atan2, sqrt, asin, isfinite
 
 
 class AutoDriveNode(Node):
@@ -44,9 +44,13 @@ class AutoDriveNode(Node):
         self.current_theta = 0.0
 
     def scan_callback(self, msg):
-        # Check if there is an obstacle in front of the robot
-        min_distance = min(msg.ranges)
-        self.is_obstacle_ahead = min_distance < 1.0  # Example threshold of 1 meter
+        # Check if there is an obstacle in front of the robot (ignore inf/nan readings)
+        valid_ranges = [r for r in msg.ranges if isfinite(r) and r >= msg.range_min]
+        if valid_ranges:
+            min_distance = min(valid_ranges)
+            self.is_obstacle_ahead = min_distance < 1.0  # Example threshold of 1 meter
+        else:
+            self.is_obstacle_ahead = False
 
     def odom_callback(self, msg):
         # Get the robot's position and orientation from Odometry data
@@ -109,9 +113,18 @@ class AutoDriveNode(Node):
 def main(args=None):
     rclpy.init(args=args)
     node = AutoDriveNode()
-    rclpy.spin(node)
-    node.destroy_node()
-    rclpy.shutdown()
+    try:
+        rclpy.spin(node)
+    except (KeyboardInterrupt, rclpy.executors.ExternalShutdownException):
+        pass
+    except Exception:
+        if rclpy.ok():
+            raise
+    finally:
+        if rclpy.ok():
+            node.cmd_vel_publisher.publish(Twist())
+            node.destroy_node()
+            rclpy.shutdown()
 
 
 if __name__ == '__main__':
